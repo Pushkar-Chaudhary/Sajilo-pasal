@@ -115,9 +115,18 @@ function useSession() {
 
 function Header({ session }) {
   const { user, cartCount, logout, sessionError } = session;
+  const navigate = useNavigate();
+  const [query, setQuery] = useState('');
+  const submitHeaderSearch = (event) => {
+    event.preventDefault();
+    const params = new URLSearchParams();
+    if (query.trim()) params.set('search', query.trim());
+    navigate(params.size ? `/?${params}` : '/#shop');
+  };
   return <header className="site-header">
     <div className="header-inner">
       <Link to="/" className="brand" aria-label="Sajilo Pasal home"><img className="brand-mark" src="/images/sajilo-pasal-mark.png" alt="" /><span>Sajilo Pasal<small>EASY MARKET FOR GROCERY</small></span></Link>
+      <form className="header-search" role="search" onSubmit={submitHeaderSearch}><input aria-label="Search the shop" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search products" /><button type="submit">Search</button></form>
       <nav className="main-nav" aria-label="Main navigation">
         <Link to="/">Shop</Link>
         {user && <Link to="/orders">My orders</Link>}
@@ -129,29 +138,32 @@ function Header({ session }) {
           <Link className="nav-profile" to="/profile">{user.name}</Link>
           <Link to="/cart" className="cart-link">Bag <span className="cart-count">{cartCount}</span></Link>
           <button className="button button-quiet header-logout" onClick={logout}>Log out</button>
-        </> : <><Link to="/login" className="header-login">Log in</Link><Link to="/register" className="button button-dark header-join">Create account</Link></>}
+        </> : <><Link to="/login" className="button button-outline header-login">Log in</Link><Link to="/register" className="button button-dark header-join">Create account</Link></>}
       </div>
       {sessionError && <p className="form-error" role="alert">{sessionError}</p>}
     </div>
   </header>;
 }
 
-function ProductCard({ product, onAdd, onBuyNow = onAdd, onRemove }) {
+function ProductCard({ product, onAdd, onBuyNow = onAdd, onRemove, featured = false }) {
   const locality = [product.location?.municipality, product.location?.district, product.location?.province]
     .filter(Boolean)
     .join(', ');
-  return <article className="product-card">
-    <Link to={`/products/${product._id}`} className="product-image-wrap">
+  return <article className={`product-card${featured ? ' featured-product' : ''}`}>
+    <Link to={`/products/${product._id}`} className={`product-image-wrap${featured ? ' featured-image' : ''}`} aria-label={`View ${product.name}`}>
       {product.images?.[0] ? <img src={product.images[0]} alt={product.name} loading="lazy" /> : <div className="image-placeholder"><span>SAJILO</span></div>}
-      {product.stock <= 0 && <span className="stock-label">Out of stock</span>}
+      <span className="product-image-category">{product.category}</span>
+      <span className={`product-availability${product.stock > 0 ? ' is-available' : ''}`}><i aria-hidden="true" />{product.stock > 0 ? 'In stock' : 'Unavailable'}</span>
+      <span className="product-image-link">View product <b aria-hidden="true">↗</b></span>
     </Link>
-    <div className="product-meta"><span>{product.category}</span><span>{product.stock > 0 ? 'In stock' : 'Unavailable'}</span></div>
-    <Link to={`/products/${product._id}`} className="product-name">{product.name}</Link>
-    {locality && <p className="product-location">{locality}</p>}
-    <div className="product-price-row"><strong>{NPR.format(product.price)}</strong>{product.stock > 0 ? <span>{product.stock} available</span> : <span>Unavailable</span>}</div>
-    <div className="product-actions">
-      <button disabled={product.stock <= 0} onClick={() => onAdd(product)} className="button button-outline">Add to cart</button>
-      <button disabled={product.stock <= 0} onClick={() => onBuyNow(product)} className="button button-dark">Buy now</button>
+    <div className="product-card-content">
+      <div className="product-meta"><span>{product.seller?.name || 'Local seller'}</span>{locality && <span className="product-origin">{locality}</span>}</div>
+      <Link to={`/products/${product._id}`} className="product-name">{product.name}</Link>
+      <div className="product-price-row"><strong>{NPR.format(product.price)}</strong><span>{product.stock > 0 ? `${product.stock} available` : 'Unavailable'}</span></div>
+      <div className="product-actions">
+        <button disabled={product.stock <= 0} onClick={() => onAdd(product)} className="button button-dark">Add to bag <span aria-hidden="true">+</span></button>
+        <button disabled={product.stock <= 0} onClick={() => onBuyNow(product)} className="button button-outline">Buy now</button>
+      </div>
     </div>
     {onRemove && <button className="remove-button wishlist-remove" onClick={() => onRemove(product._id)}>Remove from saved items</button>}
   </article>;
@@ -420,12 +432,23 @@ function Home({ session }) {
 
   let catalogContent;
   if (loading) {
-    catalogContent = <div className="loading-state" role="status">Finding the good stuff…</div>;
+    catalogContent = <div className="loading-state" role="status">
+      <div className="loading-cart-scene" aria-hidden="true">
+        <span className="loading-cart-glow" />
+        <svg className="loading-cart-icon" viewBox="0 0 86 62" fill="none">
+          <path className="loading-cart-frame" d="M7 8h10l7 33h43l8-24H21" />
+          <path className="loading-cart-basket" d="M27 22h34l-5 15H30z" />
+          <circle className="loading-cart-wheel" cx="32" cy="51" r="5" />
+          <circle className="loading-cart-wheel" cx="59" cy="51" r="5" />
+        </svg>
+      </div>
+      <span className="loading-caption">Gathering your local finds</span>
+    </div>;
   } else if (error) {
     catalogContent = <div className="state-card"><h3>We couldn’t load the collection</h3><p>{error}</p><button className="button button-outline" onClick={() => setParams(new URLSearchParams(params))}>Try again</button></div>;
   } else if (products.length) {
     catalogContent = <>
-      <div className="product-grid">{products.map((product) => <ProductCard key={product._id} product={product} onAdd={addToBag} onBuyNow={buyNow} />)}</div>
+      <div className="product-grid">{products.map((product, index) => <ProductCard key={product._id} product={product} onAdd={addToBag} onBuyNow={buyNow} featured={index === 0} />)}</div>
       <Pager
         page={Number(params.get('page')) || 1}
         pages={pageCount}
@@ -439,9 +462,8 @@ function Home({ session }) {
 
   return <main>
     <section className="hero">
-      <div className="hero-copy"><p className="eyebrow">MADE IN NEPAL. FOUND BY YOU.</p><h1>Good things,<br /><em>close to home.</em></h1><p className="hero-description">Thoughtful finds from independent makers and trusted local sellers. Discover what Nepal makes best.</p><a className="button button-dark" href="#shop">Explore the collection <span aria-hidden="true">↘</span></a></div>
-      <div className="hero-art" aria-label="Sajilo Pasal, easy market for grocery"><img className="hero-logo" src="/images/sajilo-pasal-logo.png" alt="Sajilo Pasal grocery cart logo" /><div className="hero-sticker"><span aria-hidden="true">✦</span><span><strong>Find your new favourite</strong><small>Shop the makers near you</small></span></div><div className="hero-art-caption"><span>MADE FOR NEPAL</span><span>SHOP LOCAL, LIVE BETTER</span></div></div>
-      <div className="hero-side-note">A BETTER WAY TO SHOP, ONE LOCAL FIND AT A TIME</div>
+      <div className="hero-copy"><p className="eyebrow">SAJILO PASAL</p><h1>Everyday shopping,<br /><em>made simple.</em></h1><p className="hero-description">Browse useful finds from local sellers across Nepal, all in one place.</p><a className="button button-dark" href="#shop">Shop products</a></div>
+      <div className="hero-art" aria-label="Featured item from Sajilo Pasal">{products[0]?.images?.[0] ? <img className="hero-feature-image" src={products[0].images[0]} alt={products[0].name} /> : <img className="hero-logo" src="/images/sajilo-pasal-logo.png" alt="Sajilo Pasal grocery cart logo" />}<div className="hero-art-caption"><span>LOCAL FINDS</span><span>SAJILO PASAL</span></div></div>
     </section>
     <section className="trust-strip" aria-label="Why shop Sajilo Pasal">
       <div className="trust-item"><span className="trust-icon" aria-hidden="true">⌂</span><div><strong>Made close to home</strong><span>Discover Nepal-made goods</span></div></div>
@@ -451,7 +473,7 @@ function Home({ session }) {
     <MealPlanner onAdd={addToBag} />
 
     <section id="shop" className="catalog section-wrap">
-      <div className="section-heading"><div><p className="eyebrow">THE COLLECTION</p><h2>Shop the good stuff.</h2></div><p className="muted">Considered essentials, made and sold by people who care.</p></div>
+      <div className="section-heading"><div><p className="eyebrow">THE MARKET</p><h2>Find something good.</h2></div><p className="muted">{loading ? 'Finding items in the shop...' : `${products.length} items in this view`}</p></div>
       {categories.length > 0 && <nav className="category-shortcuts" aria-label="Browse product categories">
         <button type="button" className={`category-shortcut${!params.get('category') ? ' is-selected' : ''}`} aria-pressed={!params.get('category')} onClick={() => selectCategory('')}>Everything</button>
         {categories.map((category) => <button key={category} type="button" className={`category-shortcut${params.get('category') === category ? ' is-selected' : ''}`} aria-pressed={params.get('category') === category} onClick={() => selectCategory(category)}>{category}</button>)}
@@ -460,11 +482,16 @@ function Home({ session }) {
         <label className="search-control"><span className="visually-hidden">Search products</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search products, makers, categories" /><button aria-label="Search">⌕</button></label>
         <label><span className="visually-hidden">Category</span><select aria-label="Filter by category" value={params.get('category') || ''} onChange={(event) => { const next = new URLSearchParams(params); event.target.value ? next.set('category', event.target.value) : next.delete('category'); next.set('page', '1'); setParams(next); }}><option value="">All categories</option>{categories.map((category) => <option key={category} value={category}>{category}</option>)}</select></label>
         <label><span className="visually-hidden">Sort products</span><select aria-label="Sort products" value={params.get('sort') || 'newest'} onChange={(event) => { const next = new URLSearchParams(params); next.set('sort', event.target.value); next.set('page', '1'); setParams(next); }}><option value="newest">Recently added</option><option value="priceLow">Price: low to high</option><option value="priceHigh">Price: high to low</option><option value="name">Name: A to Z</option></select></label>
+        <details className="catalog-more-filters">
+          <summary>More filters</summary>
+          <div className="catalog-filter-options">
         <label className="price-filter"><span className="visually-hidden">Maximum price in rupees</span><input type="number" min="0" value={params.get('maxPrice') || ''} placeholder="Max NPR" onChange={(event) => { const next = new URLSearchParams(params); event.target.value ? next.set('maxPrice', event.target.value) : next.delete('maxPrice'); next.set('page', '1'); setParams(next); }} /></label>
         <label><span className="visually-hidden">Filter by province</span><select aria-label="Filter by province" value={params.get('province') || ''} onChange={(event) => { const next = new URLSearchParams(params); event.target.value ? next.set('province', event.target.value) : next.delete('province'); next.set('page', '1'); setParams(next); }}><option value="">All Nepal</option>{provinces.map((province) => <option key={province} value={province}>{province}</option>)}</select></label>
         <label><span className="visually-hidden">District</span><input aria-label="District" value={district} onChange={(event) => setDistrict(event.target.value)} placeholder="District" /></label>
         <label><span className="visually-hidden">Municipality</span><input aria-label="Municipality" value={municipality} onChange={(event) => setMunicipality(event.target.value)} placeholder="Municipality" /></label>
         <button className="button button-outline" type="submit">Apply filters</button>
+          </div>
+        </details>
       </form>
       {activeFilters.length > 0 && <div className="active-filters" aria-label="Active filters">
         <span className="active-filters-label">Showing:</span>
@@ -1463,61 +1490,63 @@ function Footer() {
   return <footer className="site-footer"><div className="footer-inner"><Link to="/" className="brand" aria-label="Sajilo Pasal home"><img className="brand-mark" src="/images/sajilo-pasal-mark.png" alt="" /><span>Sajilo Pasal<small>EASY MARKET FOR GROCERY</small></span></Link><p>Made for Nepal. Built around community.</p><span>© {new Date().getFullYear()} Sajilo Pasal</span></div></footer>;
 }
 
-function getHelpAnswer(question) {
-  const text = question.toLowerCase();
-  if (/esewa|merchant|secret|payment|pay\b/.test(text)) {
-    return 'For automatic eSewa checkout, sellers need an eSewa mobile number, merchant code, and the API secret issued for ePay V2. Ask eSewa merchant support to enable ePay V2 and provide the credentials. Never use your login password or PIN. Buyers see eSewa at checkout only when every seller in the bag is connected; cash on delivery is also available.';
-  }
-  if (/order|track|status|delivery|ship/.test(text)) {
-    return 'Sign in and open My orders to see order and payment status. Each seller handles their own part of a multi-seller order, so updates may appear separately.';
-  }
-  if (/sell|seller|product|listing|shop/.test(text)) {
-    return 'Create an account in seller mode, then open Seller studio. You can add products, stock, location, photos, manage orders, and connect your eSewa merchant account there.';
-  }
-  if (/buy|cart|checkout|purchase/.test(text)) {
-    return 'Choose a product and select Add to cart or Buy now. At checkout, enter your delivery details and choose an available payment method. Online eSewa appears only if each seller has connected eSewa.';
-  }
-  if (/account|profile|login|log in|password/.test(text)) {
-    return 'Use Log in to access your account. Once signed in, open your profile to update account details and switch between buyer and seller mode when eligible.';
-  }
-  return 'I can answer common questions about buying, orders, accounts, selling, and eSewa payments. Try asking “How do I track an order?” or “How do I connect eSewa?”';
-}
-
 function HelpAssistant() {
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState('');
+  const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState([
-    { from: 'assistant', text: 'Hi! I’m Sajilo Help. I can guide you through shopping, orders, accounts, seller setup, and payments.' }
+    { from: 'assistant', text: "Hi, I'm Sajilo Assistant. Ask me about shopping, using the app, or food items currently in stock." }
   ]);
-  const ask = (value) => {
+
+  const ask = async (value) => {
     const text = value.trim();
-    if (!text) return;
-    setMessages((current) => [...current, { from: 'you', text }, { from: 'assistant', text: getHelpAnswer(text) }]);
+    if (!text || loading) return;
+    const conversation = [...messages, { from: 'you', text }];
+    setMessages(conversation);
     setQuestion('');
+    setLoading(true);
+    try {
+      const payload = conversation.slice(-12).map((message) => ({
+        role: message.from === 'you' ? 'user' : 'assistant',
+        content: message.text
+      }));
+      const { reply } = await request('/api/v1/meals/chat', {
+        method: 'POST',
+        body: JSON.stringify({ messages: payload })
+      });
+      setMessages((current) => [...current, { from: 'assistant', text: reply }]);
+    } catch (error) {
+      setMessages((current) => [...current, { from: 'assistant', text: error.message }]);
+    } finally {
+      setLoading(false);
+    }
   };
+
   return <div className="help-assistant">
-    {open && <section className="help-panel" aria-label="Sajilo Help assistant">
-      <div className="help-heading"><div><strong>Sajilo Help</strong><span>Quick answers, anytime</span></div><button type="button" className="help-close" onClick={() => setOpen(false)} aria-label="Close help">×</button></div>
+    {open && <section className="help-panel" aria-label="Sajilo Assistant chat">
+      <div className="help-heading"><div><strong>Sajilo Assistant</strong><span>Shopping and food help</span></div><button type="button" className="help-close" onClick={() => setOpen(false)} aria-label="Close assistant">×</button></div>
       <div className="help-messages" role="log" aria-live="polite">
-        {messages.map((message, index) => <p key={`${index}-${message.from}`} className={`help-message ${message.from}`}>{message.text}</p>)}
+        {messages.map((message, index) => <p key={index} className={'help-message ' + message.from}>{message.text}</p>)}
+        {loading && <p className="help-message assistant help-typing" role="status">Checking the shop...</p>}
       </div>
-      <div className="help-topics" aria-label="Common questions">
-        <button type="button" onClick={() => ask('How do I track an order?')}>Track order</button>
-        <button type="button" onClick={() => ask('How do I connect eSewa?')}>Connect eSewa</button>
+      <div className="help-topics" aria-label="Suggested questions">
+        <button type="button" disabled={loading} onClick={() => ask('How do I track an order?')}>Track order</button>
+        <button type="button" disabled={loading} onClick={() => ask('How do I add a product?')}>Add a product</button>
+        <button type="button" disabled={loading} onClick={() => ask('How do I connect eSewa?')}>Connect eSewa</button>
+        <button type="button" disabled={loading} onClick={() => ask('What foods are in stock?')}>Food in stock</button>
       </div>
       <form className="help-input" onSubmit={(event) => { event.preventDefault(); ask(question); }}>
-        <label className="visually-hidden" htmlFor="help-question">Ask Sajilo Help</label>
-        <input id="help-question" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question…" maxLength="300" />
-        <button type="submit" aria-label="Send question" disabled={!question.trim()}>Send</button>
+        <label className="visually-hidden" htmlFor="help-question">Ask Sajilo Assistant</label>
+        <input id="help-question" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask about Sajilo Pasal or food..." maxLength="500" />
+        <button type="submit" aria-label="Send question" disabled={!question.trim() || loading}>{loading ? '...' : 'Send'}</button>
       </form>
-      <p className="help-disclaimer">Automated FAQs only; it can’t access your account or order details.</p>
+      <p className="help-disclaimer">Uses current food listings. It cannot access your account or orders.</p>
     </section>}
-    <button type="button" className="help-launcher" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-label={open ? 'Close Sajilo Help' : 'Open Sajilo Help'}>
-      <span aria-hidden="true">{open ? '×' : '?'}</span>{open ? 'Close' : 'Need help?'}
+    <button type="button" className="help-launcher" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-label={open ? 'Close Sajilo Assistant' : 'Open Sajilo Assistant'}>
+      <span aria-hidden="true">{open ? '×' : '?'}</span>{open ? 'Close' : 'Ask Sajilo'}
     </button>
   </div>;
 }
-
 export default function App() {
   const session = useSession();
   return <><Header session={session} /><Routes>

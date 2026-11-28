@@ -4,6 +4,8 @@ const http = require('node:http');
 const app = require('../src/app');
 
 test('cookie-authenticated writes allow same-origin requests and reject foreign origins', async () => {
+  const previousJwtSecret = process.env.JWT_SECRET;
+  process.env.JWT_SECRET = 'csrf-test-secret-with-adequate-length';
   const server = http.createServer(app);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
@@ -29,5 +31,7 @@ test('cookie-authenticated writes allow same-origin requests and reject foreign 
     assert.match((await foreignOrigin.json()).message, /origin is not allowed/);
   } finally {
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+    if (previousJwtSecret === undefined) delete process.env.JWT_SECRET;
+    else process.env.JWT_SECRET = previousJwtSecret;
   }
 });

@@ -118,6 +118,13 @@ const mealRecommendationLimiter = rateLimit({
   legacyHeaders: false,
   message: { message: 'Too many meal requests. Please try again later.' }
 });
+const storeChatLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 24,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { message: 'Sajilo Assistant is getting a lot of questions. Please try again shortly.' }
+});
 
 app.use('/api/v1/auth/login', authLimiter);
 app.use('/api/v1/auth/register', authLimiter);
@@ -127,6 +134,7 @@ app.use('/api/v1/auth/reset-password', authLimiter);
 app.use('/api/v1/orders', (req, res, next) => (req.method === 'POST' ? sensitiveLimiter(req, res, next) : next()));
 app.use('/api/v1/payments/esewa/initiate', sensitiveLimiter);
 app.use('/api/v1/meals/recommendations', mealRecommendationLimiter);
+app.use('/api/v1/meals/chat', storeChatLimiter);
 
 app.use('/api/v1/auth', authRouter);
 app.use('/api/v1/products', productRouter);
