@@ -4,11 +4,6 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "functions": {
-    "api/index.js": {
-      "includeFiles": "node_modules/semver/**"
-    }
-  },
   "rewrites": [
     {
       "source": "/api/(.*)",
