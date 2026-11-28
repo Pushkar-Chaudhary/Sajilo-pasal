@@ -334,6 +334,7 @@ function Home({ session }) {
   const [district, setDistrict] = useState(params.get('district') || '');
   const [municipality, setMunicipality] = useState(params.get('municipality') || '');
   const [notice, setNotice] = useState('');
+  const [heroAdded, setHeroAdded] = useState(false);
 
   useEffect(() => {
     request('/api/v1/products/locations')
@@ -387,6 +388,14 @@ function Home({ session }) {
     } catch (err) {
       setNotice(err.message);
     }
+  };
+
+  const addHeroProduct = async () => {
+    if (!products[0]) return;
+    const added = await addToBag(products[0]);
+    if (!added) return;
+    setHeroAdded(true);
+    window.setTimeout(() => setHeroAdded(false), 2200);
   };
 
   const submitSearch = (event) => {
@@ -462,15 +471,33 @@ function Home({ session }) {
 
   return <main>
     <section className="hero">
-      <div className="hero-copy"><p className="eyebrow">SAJILO PASAL</p><h1>Everyday shopping,<br /><em>made simple.</em></h1><p className="hero-description">Browse useful finds from local sellers across Nepal, all in one place.</p><a className="button button-dark" href="#shop">Shop products</a></div>
-      <div className="hero-art" aria-label="Featured item from Sajilo Pasal">{products[0]?.images?.[0] ? <img className="hero-feature-image" src={products[0].images[0]} alt={products[0].name} /> : <img className="hero-logo" src="/images/sajilo-pasal-logo.png" alt="Sajilo Pasal grocery cart logo" />}<div className="hero-art-caption"><span>LOCAL FINDS</span><span>SAJILO PASAL</span></div></div>
+      <div className="hero-copy"><p className="eyebrow">SAJILO PASAL</p><h1>Everyday shopping,<br /><em>made simple.</em></h1><p className="hero-description">Browse useful finds from local sellers across Nepal, all in one place.</p><div className="hero-actions"><a className="button button-dark" href="#shop">Shop products <span aria-hidden="true">↓</span></a><a className="button button-outline" href="#meal-planner">Plan a meal</a></div></div>
+      <div className="hero-art hero-cart-art" aria-label="Shopping cart quick actions">
+        <div className="hero-cart-orbit hero-cart-orbit-one" aria-hidden="true" />
+        <div className="hero-cart-orbit hero-cart-orbit-two" aria-hidden="true" />
+        <div className="hero-cart-card">
+          <div className="hero-cart-card-top"><span className="hero-cart-label">YOUR LOCAL CART</span><span className="hero-cart-status"><i /> READY</span></div>
+          <svg className="hero-cart-illustration" viewBox="0 0 260 150" fill="none" aria-hidden="true">
+            <path d="M25 24h23l15 72h112l20-53H55" className="hero-cart-line" />
+            <path d="M68 52h106l-11 36H76z" className="hero-cart-basket" />
+            <path d="M74 72h94M80 56l8 31M107 54l5 34M136 54l-3 34M162 54l-8 34" className="hero-cart-detail" />
+            <circle cx="91" cy="116" r="10" className="hero-cart-wheel" /><circle cx="158" cy="116" r="10" className="hero-cart-wheel" />
+            <circle cx="101" cy="67" r="13" className="hero-cart-item hero-cart-item-one" /><circle cx="132" cy="67" r="13" className="hero-cart-item hero-cart-item-two" /><circle cx="158" cy="73" r="11" className="hero-cart-item hero-cart-item-three" />
+          </svg>
+          <div className="hero-cart-copy"><div><strong>{products[0]?.name || 'Fresh local finds'}</strong><span>{products[0] ? `${NPR.format(products[0].price)} · ready to add` : 'Discover something good'}</span></div><button type="button" className="hero-cart-add" onClick={addHeroProduct} disabled={!products[0]}>{heroAdded ? 'Added ✓' : 'Add to bag +'}</button></div>
+        </div>
+        <div className="hero-cart-quick-actions" aria-label="Quick shop actions">
+          <button type="button" onClick={() => selectCategory('')}><span aria-hidden="true">✦</span> All finds</button>
+          {categories.slice(0, 2).map((category) => <button type="button" key={category} onClick={() => { selectCategory(category); document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth' }); }}>{category} <span aria-hidden="true">↗</span></button>)}
+        </div>
+      </div>
     </section>
     <section className="trust-strip" aria-label="Why shop Sajilo Pasal">
       <div className="trust-item"><span className="trust-icon" aria-hidden="true">⌂</span><div><strong>Made close to home</strong><span>Discover Nepal-made goods</span></div></div>
       <div className="trust-item"><span className="trust-icon" aria-hidden="true">♡</span><div><strong>People-first shopping</strong><span>Support independent sellers</span></div></div>
       <div className="trust-item"><span className="trust-icon" aria-hidden="true">↗</span><div><strong>Easy from start to finish</strong><span>Browse, choose, and enjoy</span></div></div>
     </section>
-    <MealPlanner onAdd={addToBag} />
+    <div id="meal-planner"><MealPlanner onAdd={addToBag} /></div>
 
     <section id="shop" className="catalog section-wrap">
       <div className="section-heading"><div><p className="eyebrow">THE MARKET</p><h2>Find something good.</h2></div><p className="muted">{loading ? 'Finding items in the shop...' : `${products.length} items in this view`}</p></div>
