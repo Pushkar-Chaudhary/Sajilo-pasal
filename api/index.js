@@ -3,7 +3,6 @@ const app = require('../src/app');
 const connectDB = require('../src/config/db');
 const { ensureDefaultCategories } = require('../src/services/catalog.service');
 const { expirePendingEsewaOrders } = require('../src/services/inventory.service');
-const { getProductionConfigErrors } = require('../src/config/production-env');
 
 let categoriesInitialized = false;
 let lastCleanupAt = 0;
@@ -24,12 +23,6 @@ function scheduleExpiredPaymentCleanup() {
 module.exports = async (req, res) => {
   if (req.method === 'GET' && req.url?.split('?')[0] === '/health/live') {
     return app(req, res);
-  }
-
-  const productionConfigErrors = getProductionConfigErrors();
-  if (productionConfigErrors.length) {
-    console.error('Vercel API production configuration is invalid:', productionConfigErrors);
-    return res.status(503).json({ message: 'API production configuration is incomplete.' });
   }
 
   try {
