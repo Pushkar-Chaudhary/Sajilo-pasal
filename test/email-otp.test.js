@@ -4,7 +4,8 @@ const emailService = require('../src/services/email.service');
 
 const emailEnvironmentKeys = [
   'EMAIL_USER', 'EMAIL_PASS', 'EMAIL_PASSWORD', 'CLIENT_ID', 'CLIENT_SECRET',
-  'REFRESH_TOKEN', 'SMTP_HOST', 'SMTP_USER', 'SMTP_PASS'
+  'REFRESH_TOKEN', 'SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'GMAIL_USER',
+  'GMAIL_APP_PASSWORD', 'GMAIL_FROM_NAME'
 ];
 
 function clearEmailEnvironment() {

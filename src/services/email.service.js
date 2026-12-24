@@ -12,6 +12,8 @@ function escapeHtml(value) {
 function getTransporter() {
   const emailUser = process.env.EMAIL_USER;
   const emailPass = process.env.EMAIL_PASS || process.env.EMAIL_PASSWORD;
+  const gmailUser = process.env.GMAIL_USER || emailUser;
+  const gmailAppPassword = process.env.GMAIL_APP_PASSWORD || emailPass;
   const clientId = process.env.CLIENT_ID;
   const clientSecret = process.env.CLIENT_SECRET;
   const refreshToken = process.env.REFRESH_TOKEN;
@@ -30,24 +32,34 @@ function getTransporter() {
     });
   }
 
-  // 2. Gmail / Standard Service with App Password
-  if (emailUser && emailPass) {
+  // 2. Gmail SMTP with an App Password (Aafnokura-style setup)
+  if (gmailUser && gmailAppPassword) {
     return nodemailer.createTransport({
-      service: process.env.EMAIL_SERVICE || 'gmail',
+      host: 'smtp.gmail.com',
+      port: 465,
+      secure: true,
+      pool: true,
+      maxConnections: 1,
+      maxMessages: 100,
+      rateDelta: 1000,
+      rateLimit: 2,
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+      socketTimeout: 10000,
       auth: {
-        user: emailUser,
-        pass: emailPass,
+        user: gmailUser,
+        pass: gmailAppPassword,
       },
     });
   }
 
   // 3. Gmail OAuth2
-  if (emailUser && clientId && clientSecret && refreshToken) {
+  if (gmailUser && clientId && clientSecret && refreshToken) {
     return nodemailer.createTransport({
       service: 'gmail',
       auth: {
         type: 'OAuth2',
-        user: emailUser,
+        user: gmailUser,
         clientId,
         clientSecret,
         refreshToken,
@@ -59,7 +71,11 @@ function getTransporter() {
 }
 
 const sendEmail = async (to, subject, text, html) => {
-  const fromAddress = process.env.EMAIL_FROM || `"Sajilo Pasal" <${process.env.EMAIL_USER || 'no-reply@sajilopasal.com'}>`;
+  const fromName = process.env.GMAIL_FROM_NAME || process.env.EMAIL_FROM_NAME || 'Sajilo Pasal';
+  const fromUser = process.env.GMAIL_USER || process.env.EMAIL_USER;
+  const fromAddress = process.env.EMAIL_FROM || (fromUser
+    ? { name: fromName, address: fromUser }
+    : 'no-reply@sajilopasal.com');
   const transporter = getTransporter();
 
   if (!transporter) {
