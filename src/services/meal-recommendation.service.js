@@ -1,3 +1,5 @@
+const { withGeminiFallback } = require('./gemini.service');
+
 const FOOD_CATEGORY_PATTERN = /\b(?:grocery|groceries|food|vegetables?|fruits?|produce|drinks?|beverages?|dairy|milk|grains?|rice|lentils?|pulses?|spices?|bakery|bread|snacks?|meat|fish|seafood|ingredients?|condiments?|tea|coffee)\b/i;
 const MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snack'];
 const MEAL_SYSTEM_PROMPT = [
@@ -91,24 +93,32 @@ async function generateMealRecommendations({ meal, servings, preferences, produc
       productIds: z.array(z.string())
     }))
   });
-  const { output } = await generateText({
-    model: google('gemini-3.5-flash-lite'),
-    output: Output.object({ schema }),
-    system: MEAL_SYSTEM_PROMPT,
-    prompt: buildMealPrompt({ meal, servings, preferences, products, excludeIdeas }),
-    temperature: 0.9,
-    maxOutputTokens: 1200,
-    maxRetries: 0,
-    providerOptions: {
-      google: { thinkingConfig: { thinkingLevel: 'minimal' } }
-    },
-    abortSignal: AbortSignal.timeout(30000)
-  });
+  return withGeminiFallback(async (model, { isLast }) => {
+    const { output } = await generateText({
+      model: google(model),
+      output: Output.object({ schema }),
+      system: MEAL_SYSTEM_PROMPT,
+      prompt: buildMealPrompt({ meal, servings, preferences, products, excludeIdeas }),
+      temperature: 0.9,
+      maxOutputTokens: 1200,
+      maxRetries: 0,
+      providerOptions: {
+        google: { thinkingConfig: { thinkingLevel: 'minimal' } }
+      },
+      abortSignal: AbortSignal.timeout(12000)
+    });
 
-  if (!output) {
-    throw new Error('The model did not return a meal plan.');
-  }
-  return attachAvailableProducts(output, products, meal, excludeIdeas);
+    if (!output) {
+      throw new Error('The model did not return a meal plan.');
+    }
+    try {
+      return attachAvailableProducts(output, products, meal, excludeIdeas);
+    } catch (error) {
+      // A small catalog can run out of new combinations. Repeating a meal beats showing an error.
+      if (!isLast || !excludeIdeas.length) throw error;
+      return attachAvailableProducts(output, products, meal);
+    }
+  });
 }
 
 module.exports = {

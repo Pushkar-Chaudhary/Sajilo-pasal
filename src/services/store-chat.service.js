@@ -1,3 +1,5 @@
+const { withGeminiFallback } = require('./gemini.service');
+
 const CHAT_SYSTEM_PROMPT = [
   'You are Sajilo Assistant, the friendly shopping helper for Sajilo Pasal, a Nepal marketplace.',
   'Respond naturally to greetings, thanks, and small talk, then invite the customer to ask about Sajilo Pasal.',
@@ -29,21 +31,23 @@ async function generateStoreChatReply({ messages, products, apiKey }) {
     priceNPR: Number(product.price),
     inStock: Number(product.stock)
   }));
-  const result = await generateText({
-    model: google('gemini-3.5-flash-lite'),
-    system: `${CHAT_SYSTEM_PROMPT}\n\nCurrent in-stock food catalog (JSON): ${JSON.stringify(catalog)}`,
-    messages,
-    temperature: 0.35,
-    maxOutputTokens: 500,
-    maxRetries: 0,
-    abortSignal: AbortSignal.timeout(20000),
-    providerOptions: {
-      google: { thinkingConfig: { thinkingLevel: 'minimal' } }
-    }
+  return withGeminiFallback(async (model) => {
+    const result = await generateText({
+      model: google(model),
+      system: `${CHAT_SYSTEM_PROMPT}\n\nCurrent in-stock food catalog (JSON): ${JSON.stringify(catalog)}`,
+      messages,
+      temperature: 0.35,
+      maxOutputTokens: 500,
+      maxRetries: 0,
+      abortSignal: AbortSignal.timeout(12000),
+      providerOptions: {
+        google: { thinkingConfig: { thinkingLevel: 'minimal' } }
+      }
+    });
+    const reply = result.text.trim().slice(0, 1400);
+    if (!reply) throw new Error('The assistant returned an empty reply.');
+    return reply;
   });
-  const reply = result.text.trim().slice(0, 1400);
-  if (!reply) throw new Error('The assistant returned an empty reply.');
-  return reply;
 }
 
 module.exports = { generateStoreChatReply };

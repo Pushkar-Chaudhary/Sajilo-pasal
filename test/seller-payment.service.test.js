@@ -11,7 +11,8 @@ test('seller eSewa secrets are encrypted and can be decrypted with the configure
     const encrypted = encryptSellerSecret(secret);
     assert.notEqual(encrypted, secret);
     assert.equal(decryptSellerSecret(encrypted), secret);
-    assert.throws(() => decryptSellerSecret(`${encrypted.slice(0, -1)}A`));
+    const lastCharacter = encrypted.endsWith('A') ? 'B' : 'A';
+    assert.throws(() => decryptSellerSecret(`${encrypted.slice(0, -1)}${lastCharacter}`));
   } finally {
     if (previousKey === undefined) delete process.env.SELLER_PAYMENT_ENCRYPTION_KEY;
     else process.env.SELLER_PAYMENT_ENCRYPTION_KEY = previousKey;

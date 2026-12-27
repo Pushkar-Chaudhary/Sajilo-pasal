@@ -81,6 +81,9 @@ async function getMealRecommendations(req, res) {
       name: error?.name || 'Error',
       statusCode: error?.statusCode
     });
+    if (error?.statusCode === 429) {
+      return res.status(503).json({ message: 'A lot of people are asking for meal ideas right now. Please try again in a minute.' });
+    }
     return res.status(502).json({ message: 'Meal ideas are temporarily unavailable. Please try again shortly.' });
   }
 }

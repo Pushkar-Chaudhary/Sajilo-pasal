@@ -57,6 +57,9 @@ async function chatWithStoreAssistant(req, res) {
       name: error?.name || 'Error',
       statusCode: error?.statusCode
     });
+    if (error?.statusCode === 429) {
+      return res.status(503).json({ message: 'Sajilo Assistant is very busy right now. Please try again in a minute.' });
+    }
     return res.status(502).json({ message: 'Sajilo Assistant is temporarily unavailable. Please try again shortly.' });
   }
 }
