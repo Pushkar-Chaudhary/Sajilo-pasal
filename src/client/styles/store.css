@@ -279,12 +279,55 @@
 .mode h2 { margin-bottom: 4px; }
 .order-title { display: flex; flex-wrap: wrap; margin-bottom: 6px; align-items: center; gap: 10px; }
 .order-title h1 { margin-right: 8px; }
-.progress { display: grid; grid-template-columns: repeat(4, 1fr); margin: 28px 0 36px; }
-.progress li { position: relative; display: grid; justify-items: center; gap: 10px; font-size: var(--text-sm); font-weight: 600; text-align: center; color: var(--muted); }
-.progress li > span { z-index: 1; display: grid; width: 32px; height: 32px; place-items: center; border-radius: 50%; background: #dfe8e9; }
-.progress li + li::before { content: ''; position: absolute; top: 14px; right: 50%; width: 100%; height: 4px; background: #dfe8e9; }
+.track { margin: 24px 0 36px; }
+.track-scene { position: relative; display: grid; min-height: 270px; grid-template-rows: 1fr auto auto; overflow: hidden; border-radius: var(--r-lg); background: linear-gradient(var(--teal-950), var(--teal-800)); color: #fff; }
+.track-scene .ridges { bottom: 74px; height: 110px; }
+.track-scene .ridge-far { fill: #0f5a65; }
+.track-scene .ridge-mid { fill: #12666f; }
+.track-scene .ridge-near { fill: #0a3f48; }
+.track-copy { position: relative; padding: 24px 26px 0; }
+.track-copy h2 { animation: rise .5s var(--ease); }
+.track-copy p { margin-top: 6px; color: #d3e6e7; }
+.track-road { position: relative; display: flex; height: 60px; padding: 0 20px; align-items: flex-end; gap: 10px; background: linear-gradient(transparent 50%, var(--teal-950) 50%); }
+.track-stop { display: grid; flex: none; width: 46px; height: 46px; margin-bottom: 10px; place-items: center; border-radius: 50%; background: #fff; color: var(--teal-800); }
+.track-lane { position: relative; flex: 1; height: 60px; }
+.track-lane::after { content: ''; position: absolute; right: 0; bottom: 11px; left: 0; height: 3px; background: repeating-linear-gradient(90deg, var(--gold) 0 18px, transparent 18px 36px); }
+.track-move { --at: 0; position: absolute; z-index: 1; bottom: 14px; left: 0; width: calc(100% - 76px); transform: translateX(calc(var(--at) * 1%)); transition: transform 2.2s cubic-bezier(.45, .05, .25, 1); animation: drive 2.2s cubic-bezier(.45, .05, .25, 1); }
+.track-shipped .track-move { --at: 52; }
+.track-delivered .track-move { --at: 100; }
+.truck { max-width: none; }
+.wheel { transform-box: fill-box; transform-origin: center; }
+.track-shipped .wheel { animation: roll .7s linear infinite; }
+.track-delivered .wheel { animation: roll .7s linear 3; }
+.track-shipped .truck-body { animation: bob .5s ease-in-out infinite alternate; }
+.track-shipped .track-lane::after { animation: road 1.1s linear infinite; }
+.track-parcel { position: absolute; bottom: 12px; left: 12px; color: #fff; animation: load 2.2s var(--ease) infinite; }
+.track-delivered .track-home { background: var(--gold); color: var(--teal-950); animation: arrive .7s 2s var(--ease) backwards; }
+.track-ends { position: relative; display: flex; padding: 0 22px 12px; justify-content: space-between; background: var(--teal-950); font-size: var(--text-xs); font-weight: 600; }
+.track-note { font-size: var(--text-sm); color: var(--muted); text-align: center; }
+.progress { display: grid; grid-template-columns: repeat(4, 1fr); margin: 26px 0 18px; }
+.progress li { position: relative; display: grid; justify-items: center; align-content: start; gap: 10px; font-size: var(--text-sm); font-weight: 600; text-align: center; color: var(--muted); }
+.progress small { display: block; font-weight: 400; color: var(--muted); }
+.progress-dot { z-index: 1; display: grid; width: 32px; height: 32px; place-items: center; border-radius: 50%; background: #dfe8e9; }
+.progress li + li::before, .progress li + li::after { content: ''; position: absolute; top: 14px; right: 50%; width: 100%; height: 4px; background: #dfe8e9; }
+.progress li + li::after { background: var(--teal-800); transform: scaleX(0); transform-origin: 0 50%; transition: transform .6s var(--ease); }
 .progress .is-done { color: var(--ink); }
-.progress .is-done > span, .progress .is-done + .is-done::before { background: var(--teal-800); color: #fff; }
+.progress li.is-done::after { transform: scaleX(1); animation: fill .5s calc(var(--i) * .35s) var(--ease) backwards; }
+.progress .is-done .progress-dot { background: var(--teal-800); color: #fff; animation: pop .45s calc(var(--i) * .35s + .2s) var(--ease) backwards; }
+.mini-track { display: grid; max-width: 220px; margin-top: 7px; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.mini-track span { height: 5px; overflow: hidden; border-radius: 3px; background: #dfe8e9; }
+.mini-track .is-done::after { content: ''; display: block; height: 100%; background: var(--teal-600); animation: fill .4s calc(var(--i) * .14s + .2s) var(--ease) backwards; transform-origin: 0 50%; }
+.order-item { animation: rise .45s calc(var(--i) * 60ms) var(--ease) backwards; }
+.result-mark path { stroke-dasharray: 24; animation: tick .5s .35s var(--ease) backwards; }
+.pay-list li { animation: rise .45s .3s var(--ease) backwards; }
+@keyframes drive { from { transform: translateX(0); } }
+@keyframes roll { to { rotate: 360deg; } }
+@keyframes bob { to { transform: translateY(-1.5px); } }
+@keyframes road { to { background-position: -36px 0; } }
+@keyframes load { from { opacity: 0; transform: translate(-44px, 0); } 45%, 60% { opacity: 1; transform: translate(-6px, -16px); } 85%, to { opacity: 0; transform: translate(10px, -16px); } }
+@keyframes arrive { from { transform: scale(1); background: #fff; } 50% { transform: scale(1.22); } }
+@keyframes fill { from { transform: scaleX(0); } }
+@keyframes tick { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
 .message-error + .split, .message-note { margin-block: 20px; }
 .line-items li { display: flex; padding: 16px 0; align-items: center; gap: 16px; border-bottom: 1px solid var(--line); }
 section > .line-items { margin-top: 10px; }
@@ -376,6 +419,11 @@ section > .line-items { margin-top: 10px; }
   .order-row .order-state { flex: 1 1 58%; }
   .card .origin { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .card .origin .icon { margin-right: 4px; vertical-align: -2px; }
+  .track-scene { min-height: 250px; }
+  .track-copy { padding: 20px 18px 0; }
+  .track-road { padding: 0 14px; gap: 6px; }
+  .progress { font-size: .8rem; }
+  .progress li { padding-inline: 3px; font-size: .8rem; }
   .meals-row { grid-template-columns: 1fr; }
   .detail-facts > div { grid-template-columns: 112px minmax(0, 1fr); }
 }

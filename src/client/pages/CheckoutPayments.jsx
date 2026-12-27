@@ -55,6 +55,7 @@ export default function CheckoutPayments() {
     <ul className="pay-list">{orders.map((order) => <li key={order._id}>
       <div className="row-copy"><strong>{order.sellerName}</strong><small>{money(order.total)}</small></div>
       <Status value={isCash ? order.orderStatus : order.paymentStatus} />
+      {done && <Link className="btn btn-line btn-small" to={`/orders/${order._id}`} aria-label={`Track the order from ${order.sellerName}`}>Track</Link>}
       {order.canPay && !isCash && <button type="button" className="btn btn-main" disabled={Boolean(payingOrderId) || paymentInProgress} onClick={() => startPayment(order._id)}>{payingOrderId === order._id ? 'Connecting…' : 'Pay with eSewa'}</button>}
     </li>)}</ul>
     {paymentInProgress && <p className="muted">A payment is still being verified. Refresh after you return from eSewa.</p>}

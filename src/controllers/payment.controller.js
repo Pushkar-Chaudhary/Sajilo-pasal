@@ -7,10 +7,11 @@ const {
 const mongoose = require('mongoose');
 const { releaseOrderStock } = require('../services/inventory.service');
 const userModel = require('../models/user.model');
+const { parseOrigin } = require('../config/origin');
 const { decryptSellerSecret } = require('../services/seller-payment.service');
 
 function frontendUrl(path) {
-  const baseUrl = (process.env.FRONTEND_URL || process.env.API_PUBLIC_URL || 'http://localhost:5173').replace(/\/+$/, '');
+  const baseUrl = parseOrigin(process.env.FRONTEND_URL) || parseOrigin(process.env.API_PUBLIC_URL) || 'http://localhost:5173';
   return `${baseUrl}${path}`;
 }
 
@@ -41,7 +42,7 @@ async function initiateEsewaPayment(req, res) {
       return res.status(409).json({ message: 'A payment attempt is already in progress for this order' });
     }
     if (process.env.NODE_ENV === 'production'
-      && (!process.env.API_PUBLIC_URL || !process.env.API_PUBLIC_URL.startsWith('https://'))) {
+      && !parseOrigin(process.env.API_PUBLIC_URL)?.startsWith('https://')) {
       return res.status(503).json({ message: 'Set API_PUBLIC_URL to the public HTTPS API origin before enabling live payments' });
     }
 
@@ -59,7 +60,7 @@ async function initiateEsewaPayment(req, res) {
     }
     const merchantSecret = decryptSellerSecret(encryptedSecret);
     const transactionUuid = require('crypto').randomUUID();
-    const apiBase = (process.env.API_PUBLIC_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
+    const apiBase = parseOrigin(process.env.API_PUBLIC_URL) || `${req.protocol}://${req.get('host')}`;
     const callback = `${apiBase}/api/v1/payments/esewa/callback`;
     const payment = createEsewaForm({
       amount: order.total,

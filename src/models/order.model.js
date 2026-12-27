@@ -80,6 +80,11 @@ const orderSchema = new mongoose.Schema(
       enum: ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'],
       default: 'PENDING'
     },
+    statusHistory: [{
+      _id: false,
+      status: { type: String, required: true },
+      at: { type: Date, required: true }
+    }],
     subtotal: {
       type: Number,
       required: true,
@@ -130,6 +135,13 @@ const orderSchema = new mongoose.Schema(
     timestamps: true
   }
 );
+
+// Every status change goes through save(), so buyers can see when each step happened.
+orderSchema.pre('save', function recordStatus() {
+  if (this.isNew || this.isModified('orderStatus')) {
+    this.statusHistory.push({ status: this.orderStatus, at: new Date() });
+  }
+});
 
 orderSchema.index({ buyer: 1, createdAt: -1 });
 orderSchema.index({ paymentMethod: 1, paymentStatus: 1, paymentExpiresAt: 1, stockReleased: 1 });

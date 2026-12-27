@@ -22,6 +22,6 @@ export default function PaymentResult() {
     <p className="lead">{paid ? 'Your eSewa payment is verified and your order is confirmed.' : created ? 'Your order is saved. You can follow its status in your orders.' : 'The payment isn’t confirmed yet. Check again shortly.'}</p>
     <Message>{error}</Message>
     {order && <ul className="pay-list"><li><div className="row-copy"><strong>Order {shortId(order._id)}</strong><small>{money(order.total)}</small></div><Status value={order.paymentStatus} prefix="Payment" /><Status value={order.orderStatus} /></li></ul>}
-    <div className="actions"><Link className="btn btn-main" to="/orders">View my orders</Link><Link className="btn btn-line" to="/shop">Keep shopping</Link></div>
+    <div className="actions"><Link className="btn btn-main" to={order ? `/orders/${order._id}` : '/orders'}>{order ? 'Track this order' : 'View my orders'}</Link><Link className="btn btn-line" to="/shop">Keep shopping</Link></div>
   </div>;
 }

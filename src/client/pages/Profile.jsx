@@ -53,7 +53,7 @@ export default function Profile() {
     <h1>Hello, {user.name.split(' ')[0]}</h1>
     {recent.length > 0 && <section>
       <div className="section-head"><h2>Recent orders</h2><Link className="text-link" to="/orders">See all<Icon name="arrow" size={18} /></Link></div>
-      <ul className="order-list">{recent.map((order) => <OrderRow key={order._id} order={order} />)}</ul>
+      <ul className="order-list">{recent.map((order, index) => <OrderRow key={order._id} order={order} index={index} />)}</ul>
     </section>}
     <section>
       <h2>Your details</h2>

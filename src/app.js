@@ -15,6 +15,7 @@ const fs = require('fs');
 const mongoose = require('mongoose');
 
 const cors = require('cors');
+const { parseOrigin } = require('./config/origin');
 
 const app = express();
 const frontendBuild = path.join(__dirname, '..', 'dist');
@@ -24,15 +25,6 @@ app.disable('x-powered-by');
 // Unset or non-numeric values disable trust so spoofed X-Forwarded-For headers cannot bypass rate limits.
 const trustProxyHops = Number.parseInt(process.env.TRUST_PROXY, 10);
 app.set('trust proxy', Number.isInteger(trustProxyHops) && trustProxyHops > 0 ? trustProxyHops : false);
-
-function parseOrigin(value) {
-  if (!value) return null;
-  try {
-    return new URL(value).origin;
-  } catch {
-    return null;
-  }
-}
 
 const allowedOrigins = new Set(
   [process.env.FRONTEND_URL, process.env.API_PUBLIC_URL].map(parseOrigin).filter(Boolean)
@@ -90,8 +82,12 @@ app.use((req, res, next) => {
     return next();
   }
   const origin = parseOrigin(req.get('origin'));
-  const requestOrigin = parseOrigin(`${req.protocol}://${req.get('host')}`);
-  if (!origin || (origin !== requestOrigin && !allowedOrigins.has(origin) && !isLocalDevelopmentOrigin(origin))) {
+  // Hosts such as Vercel end HTTPS before the request reaches Express, so req.protocol can say
+  // "http" for a page served over https. The https origin of this same host is always our own.
+  const host = req.get('host');
+  const isOwnOrigin = Boolean(host)
+    && [parseOrigin(`${req.protocol}://${host}`), parseOrigin(`https://${host}`)].includes(origin);
+  if (!origin || (!isOwnOrigin && !allowedOrigins.has(origin) && !isLocalDevelopmentOrigin(origin))) {
     return res.status(403).json({ message: 'Request origin is not allowed' });
   }
   return next();

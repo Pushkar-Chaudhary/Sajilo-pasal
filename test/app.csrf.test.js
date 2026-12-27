@@ -17,6 +17,13 @@ test('cookie-authenticated writes allow same-origin requests and reject foreign 
     });
     assert.equal(sameOrigin.status, 401);
 
+    // Vercel serves https but forwards plain http, and TRUST_PROXY may be unset.
+    const behindHttpsProxy = await fetch(`${origin}/api/v1/auth/logout`, {
+      method: 'POST',
+      headers: { Origin: origin.replace('http:', 'https:'), Cookie: 'token=invalid' }
+    });
+    assert.equal(behindHttpsProxy.status, 401);
+
     const dynamicLocalPort = await fetch(`${origin}/api/v1/auth/logout`, {
       method: 'POST',
       headers: { Origin: 'http://localhost:5189', Cookie: 'token=invalid' }

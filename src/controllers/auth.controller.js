@@ -4,6 +4,7 @@ const crypto = require("node:crypto");
 const jwt = require("jsonwebtoken");
 const emailService = require("../services/email.service");
 const { serverError } = require("../services/http.service");
+const { parseOrigin } = require("../config/origin");
 
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 128;
@@ -30,8 +31,8 @@ function passwordError(password) {
 }
 
 function authCookieOptions() {
-  const frontendOrigin = safeOrigin(process.env.FRONTEND_URL);
-  const apiOrigin = safeOrigin(process.env.API_PUBLIC_URL);
+  const frontendOrigin = parseOrigin(process.env.FRONTEND_URL);
+  const apiOrigin = parseOrigin(process.env.API_PUBLIC_URL);
   const crossSite = Boolean(frontendOrigin && apiOrigin && frontendOrigin !== apiOrigin);
   return {
     httpOnly: true,
@@ -48,15 +49,6 @@ function setAuthCookie(res, token) {
     options.maxAge = Math.max(0, expiresAt * 1000 - Date.now());
   }
   res.cookie("token", token, options);
-}
-
-function safeOrigin(value) {
-  if (!value) return null;
-  try {
-    return new URL(value).origin;
-  } catch {
-    return null;
-  }
 }
 
 function generateOtp() {

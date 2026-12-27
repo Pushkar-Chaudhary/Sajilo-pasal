@@ -319,7 +319,7 @@ async function getMyOrders(req, res) {
 async function getOrderById(req, res) {
   try {
     const order = await Order.findById(req.params.id)
-      .populate('items.product', 'name images')
+      .populate('items.product', 'name images location.district')
       .populate('buyer', 'name email phone')
       .lean();
     if (!order) {
@@ -338,6 +338,8 @@ async function getOrderById(req, res) {
       order.items = order.items.filter((item) => String(item.seller) === String(req.user._id));
       // Keep buyer and shipping details so the seller has full customer info to fulfill the order
     }
+    const seller = await userModel.findById(order.items[0]?.seller).select('name').lean();
+    order.sellerName = seller?.name || '';
     return res.json({ order });
   } catch (error) {
     return serverError(res, 'Failed to fetch order', error);

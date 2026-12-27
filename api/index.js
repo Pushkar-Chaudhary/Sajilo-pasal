@@ -4,6 +4,10 @@ const connectDB = require('../src/config/db');
 const { ensureDefaultCategories } = require('../src/services/catalog.service');
 const { expirePendingEsewaOrders } = require('../src/services/inventory.service');
 
+// Vercel always puts exactly one proxy in front and sets the client address itself. Without this,
+// every visitor would share one rate limit when TRUST_PROXY is missing or 0.
+if (!app.get('trust proxy')) app.set('trust proxy', 1);
+
 let categoriesInitialized = false;
 let lastCleanupAt = 0;
 
