@@ -1,6 +1,5 @@
 const Product = require('../models/product.model');
 const { generateStoreChatReply } = require('../services/store-chat.service');
-const { FOOD_CATEGORY_PATTERN } = require('../services/meal-recommendation.service');
 const { serverError } = require('../services/http.service');
 
 function validateChatMessages(body) {
@@ -33,16 +32,14 @@ async function chatWithStoreAssistant(req, res) {
     products = await Product.find({
       isActive: true,
       sellerModeActive: true,
-      stock: { $gt: 0 },
-      'location.country': 'Nepal',
-      category: FOOD_CATEGORY_PATTERN
+      'location.country': 'Nepal'
     })
-      .select('name category price stock')
+      .select('name description category price stock location')
       .sort({ createdAt: -1 })
-      .limit(40)
+      .limit(100)
       .lean();
   } catch (error) {
-    return serverError(res, 'Unable to load the food catalog for Sajilo Assistant', error);
+    return serverError(res, 'Unable to load the live catalog for Sajilo Assistant', error);
   }
 
   try {

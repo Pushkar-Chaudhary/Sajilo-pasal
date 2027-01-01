@@ -60,7 +60,7 @@ export function HelpAssistant() {
         <input ref={input} aria-label="Ask Sajilo Assistant" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question" maxLength="500" />
         <button type="submit" aria-label="Send question" disabled={!question.trim() || loading}><Icon name="send" size={20} /></button>
       </form>
-      <small>Answers use current food listings. The assistant can’t see your account or orders.</small>
+      <small>Answers use live listings and website knowledge. The assistant can’t see your account or orders.</small>
     </section>}
     <button type="button" ref={launcher} className="help-launcher" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-label={open ? 'Close Sajilo Assistant' : 'Open Sajilo Assistant'}>
       <Icon name={open ? 'close' : 'chat'} /><span>Ask Sajilo</span>

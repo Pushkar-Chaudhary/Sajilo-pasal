@@ -9,6 +9,33 @@ const {
   FOOD_CATEGORY_PATTERN,
   generateMealRecommendations
 } = require('../src/services/meal-recommendation.service');
+const { retrieveStoreKnowledge } = require('../src/services/store-rag.service');
+
+test('store RAG retrieves matching website guidance and live products', () => {
+  const product = {
+    _id: 'a'.repeat(24),
+    name: 'Local red rice',
+    description: 'Locally packed rice.',
+    category: 'grocery',
+    price: 180,
+    stock: 6,
+    location: { province: 'Bagmati', district: 'Kathmandu', municipality: 'Kathmandu' }
+  };
+  const knowledge = retrieveStoreKnowledge({
+    messages: [{ role: 'user', content: 'How do I track my order?' }],
+    products: [product],
+    limit: 5
+  });
+  assert.equal(knowledge.some((chunk) => chunk.id === 'orders'), true);
+  assert.doesNotMatch(knowledge.map((chunk) => chunk.text).join(' '), /Local red rice/);
+
+  const productKnowledge = retrieveStoreKnowledge({
+    messages: [{ role: 'user', content: 'Do you have local red rice and where is it?' }],
+    products: [product],
+    limit: 5
+  });
+  assert.equal(productKnowledge.some((chunk) => chunk.id === `product:${product._id}`), true);
+});
 
 test('meal requests validate supported meal types, servings, and preferences', () => {
   assert.deepEqual(validateMealRequest({
